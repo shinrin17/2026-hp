@@ -76,7 +76,7 @@ npm run preview   # 公開する dist/ をプレビュー
 | 公開URL `/works/○○/` の○○部分 | `slug`（公開後は固定） |
 | PHOTO / MOVIE / PRODUCTION STAFF | `categories` |
 | 日付・一覧の新しい順 | `publishedAt`（タイムゾーン付き、通常は `+09:00`） |
-| 冒頭の紹介文・検索/SNS向け説明 | `summary` |
+| 検索/SNS向け説明（本文には重複表示しません） | `summary` |
 | 自分が担当した業務 | `role` |
 | クライアント | `client` |
 | 一覧サムネイル | `images` の先頭の画像 |
@@ -125,7 +125,7 @@ sourceLabel: 公式サイト
 公開可能な担当者や制作会社を記載します。
 ```
 
-`summary`・`role`・`client` は空欄なら表示されません。既存作品の説明は移行前の内容を保持しています。作品に応じて見出しを追加でき、全作品で同じ文章形式に揃える必要はありません。
+`summary` は検索・SNS向けの説明に使い、作品本文には重複表示しません。ページに表示する説明はMarkdown本文へ記載してください。`role`・`client` は空欄なら表示されません。既存作品の説明は移行前の内容を保持しています。作品に応じて見出しを追加でき、全作品で同じ文章形式に揃える必要はありません。
 
 画像はJPEG・PNG・WebP・AVIFに対応し、寸法は自動取得します。ファイル名は `01.jpg` などが扱いやすいです。`images` に登録した画像をギャラリーとして公開します。先頭を変えると作品一覧の画像が変わります。SNS共有には下記の共通OGP画像を使います。本文中で画像を参照する場合も `images` に登録してください。
 
@@ -265,9 +265,13 @@ OGP画像は全ページ共通で `public/assets/images/ichirinka-og.webp` を�
 2. 独自ドメイン `m-ryohta.com` の設定を維持します。
 3. 変更を `main` にpushすると検証・ビルド・公開が実行されます。PRでは検証だけ実行します。
 
-依存監査は `.github/workflows/dependency-audit.yml` にまとめています。mainへのpush・PRでは公開ワークフローから呼び出し、監査に合格してからビルドへ進みます。毎週月曜09:17（日本時間）と手動実行でも監査できるため、ソースの変更がない期間も新しい脆弱性を確認します。監査ではlockfile通りに `npm ci --ignore-scripts` で依存を用意し、開発用を含めてmoderate以上の警告や通信失敗をエラーにします。
+依存監査は `.github/workflows/dependency-audit.yml` にまとめています。mainへのpush・PRでは監査とビルドを並行して実行し、監査で止まった場合も型・テスト・ビルドの結果を確認できます。公開には両方の成功が必要です。毎週月曜09:17（日本時間）と手動実行でも監査できるため、ソースの変更がない期間も新しい脆弱性を確認します。監査ではlockfile通りに `npm ci --ignore-scripts` で依存を用意し、開発用を含めてmoderate以上の警告や通信失敗をエラーにします。
 
-`.github/dependabot.yml` はnpmとGitHub Actionsの更新PRを毎週作成します。Actionsの外部参照は確認済みコミットの完全なSHAで固定し、対応するバージョンをコメントに残します。週次監査とDependabotは設定がmainへ反映されてから有効になります。
+`.github/dependabot.yml` はnpmの更新を平日09:00（日本時間）、GitHub Actionsの更新を毎週月曜09:00に確認します。npmのminor・patch更新はまとめてPRにし、セキュリティ更新にも専用のグループを設けています。セキュリティ更新の自動PRには、リポジトリ管理者がGitHubの設定でDependabot alertsとDependabot security updatesを有効にする必要があります。通常のバージョン更新だけでは、lockfile内の間接依存の修正を拾い切れないことがあります。Actionsの外部参照は確認済みコミットの完全なSHAで固定し、対応するバージョンをコメントに残します。これらの設定はmainへ反映されてから有効になります。
+
+`npm run verify` はサイトの検証、`npm run audit` は現在の脆弱性情報との照合です。以前成功したコミットも、新しい脆弱性が公表されると監査で失敗することがあります。修正時はまず `npm audit fix` で互換範囲内の更新を確認し、`npm run audit` と `npm run verify` を実行してください。`--force` は互換性のない変更を含むため自動適用しません。古いPRの失敗表示はmainの修正だけでは更新されないため、修正後のmainをPRブランチへ取り込んで再検証します。
+
+現在、SVGO 4とcss-select 6が要求するcss-what 7には修正版がないため、`package.json` の `overrides` でcss-whatを8.1.0以降に揃えています（[脆弱性情報](https://github.com/advisories/GHSA-4x64-245j-54h4)）。8系はES Modules専用ですが、このプロジェクトの最低Node.js 22.12.0とCIの24系はCommonJSからの読み込みに対応しています。SVG内のCSS処理を回帰テストで確認します。上流のSVGO・css-selectが修正版を正式に要求するようになったらoverrideを外し、監査・検証を再実行してください。
 
 TypeScript 7以降への自動更新は、`@astrojs/check` の対応範囲が5系・6系のため保留しています。型チェックツールの `peerDependencies.typescript` が7以降に対応したら、Dependabotの該当 `ignore` を見直し、`npm ci`・`npm run audit`・`npm run verify` の成功を確認して更新してください。対応範囲内の更新と依存監査は継続します。
 
