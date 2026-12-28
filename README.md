@@ -271,7 +271,9 @@ OGP画像は全ページ共通で `public/assets/images/ichirinka-og.webp` を�
 
 `npm run verify` はサイトの検証、`npm run audit` は現在の脆弱性情報との照合です。以前成功したコミットも、新しい脆弱性が公表されると監査で失敗することがあります。修正時はまず `npm audit fix` で互換範囲内の更新を確認し、`npm run audit` と `npm run verify` を実行してください。`--force` は互換性のない変更を含むため自動適用しません。古いPRの失敗表示はmainの修正だけでは更新されないため、修正後のmainをPRブランチへ取り込んで再検証します。
 
-現在、SVGO 4とcss-select 6が要求するcss-what 7には修正版がないため、`package.json` の `overrides` でcss-whatを8.1.0以降に揃えています（[脆弱性情報](https://github.com/advisories/GHSA-4x64-245j-54h4)）。8系はES Modules専用ですが、このプロジェクトの最低Node.js 22.12.0とCIの24系はCommonJSからの読み込みに対応しています。SVG内のCSS処理を回帰テストで確認します。上流のSVGO・css-selectが修正版を正式に要求するようになったらoverrideを外し、監査・検証を再実行してください。
+AstroのSVG最適化に使うSVGO 4はcss-select 6に依存しています。css-select 6が要求するdomutils 3系には[脆弱性の修正版](https://github.com/advisories/GHSA-42h4-gpjh-8xhf)がないため、`package.json` の `overrides` でSVGO 4の配下に限ってcss-selectを7系に切り替えています。lockfile更新で古い版に戻らないよう、[domutils 4.1.2](https://github.com/fb55/domutils/releases/tag/v4.1.2)と[css-what 8.1.0](https://github.com/advisories/GHSA-4x64-245j-54h4)をそれぞれ下限にしています。
+
+SVGOの更新時は `npm explain domutils` と `npm explain css-what` で依存元の指定を確認します。上流の指定だけで修正版を使えるようになったら、不要なoverrideを外してlockfileを更新し、`npm ci`・`npm run audit`・`npm run verify` を実行してください。回帰テストではAstroのSVG最適化とSVGOのCommonJS版の両方で、CSSの適用と描画結果を確認します。
 
 TypeScript 7以降への自動更新は、`@astrojs/check` の対応範囲が5系・6系のため保留しています。型チェックツールの `peerDependencies.typescript` が7以降に対応したら、Dependabotの該当 `ignore` を見直し、`npm ci`・`npm run audit`・`npm run verify` の成功を確認して更新してください。対応範囲内の更新と依存監査は継続します。
 
